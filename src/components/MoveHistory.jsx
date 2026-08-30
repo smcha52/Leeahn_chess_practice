@@ -1,0 +1,61 @@
+import { useEffect, useRef } from 'react';
+import Box from '@mui/material/Box';
+import Typography from '@mui/material/Typography';
+
+export default function MoveHistory({ moves }) {
+  const endRef = useRef(null);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [moves.length]);
+
+  const pairs = [];
+  for (let i = 0; i < moves.length; i += 2) {
+    pairs.push({ no: i / 2 + 1, white: moves[i], black: moves[i + 1] });
+  }
+
+  return (
+    <Box
+      sx={{
+        height: 240,
+        overflowY: 'auto',
+        borderRadius: 1.5,
+        bgcolor: 'rgba(255,255,255,0.04)',
+        border: '1px solid rgba(255,255,255,0.08)',
+        px: 1,
+        py: 0.5,
+      }}
+    >
+      {pairs.length === 0 && (
+        <Typography variant="body2" sx={{ color: 'text.secondary', p: 1 }}>
+          아직 둔 수가 없습니다.
+        </Typography>
+      )}
+
+      {pairs.map((p) => (
+        <Box
+          key={p.no}
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: '38px 1fr 1fr',
+            alignItems: 'center',
+            py: 0.35,
+            fontVariantNumeric: 'tabular-nums',
+            borderBottom: '1px solid rgba(255,255,255,0.04)',
+          }}
+        >
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+            {p.no}.
+          </Typography>
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+            {p.white ?? ''}
+          </Typography>
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+            {p.black ?? ''}
+          </Typography>
+        </Box>
+      ))}
+      <div ref={endRef} />
+    </Box>
+  );
+}
