@@ -18,8 +18,14 @@ export default function GameOverDialog({ open, status, onRestart, onClose }) {
   const winner = status.winner === 'w' ? '백(White)' : status.winner === 'b' ? '흑(Black)' : null;
   const headline = winner ? `${winner} 승리!` : '무승부';
 
+  // 배경 터치/ESC 로는 닫히지 않게 한다 (모바일에서 실수로 닫혀 결과를 놓치는 문제 방지)
+  const handleClose = (_event, reason) => {
+    if (reason === 'backdropClick') return;
+    onClose();
+  };
+
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
+    <Dialog open={open} onClose={handleClose} disableEscapeKeyDown maxWidth="xs" fullWidth>
       <DialogTitle sx={{ textAlign: 'center', pt: 3 }}>
         <Typography component="span" variant="h5" sx={{ fontWeight: 800 }}>
           {headline}

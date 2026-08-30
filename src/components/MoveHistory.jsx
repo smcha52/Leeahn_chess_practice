@@ -3,10 +3,12 @@ import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 
 export default function MoveHistory({ moves }) {
-  const endRef = useRef(null);
+  const listRef = useRef(null);
 
+  // scrollIntoView 는 페이지 전체를 스크롤시켜 보드가 밀리므로 컨테이너만 스크롤한다
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: 'nearest' });
+    const el = listRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
   }, [moves.length]);
 
   const pairs = [];
@@ -16,6 +18,7 @@ export default function MoveHistory({ moves }) {
 
   return (
     <Box
+      ref={listRef}
       sx={{
         height: 240,
         overflowY: 'auto',
@@ -55,7 +58,6 @@ export default function MoveHistory({ moves }) {
           </Typography>
         </Box>
       ))}
-      <div ref={endRef} />
     </Box>
   );
 }

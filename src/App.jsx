@@ -1,11 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import CssBaseline from '@mui/material/CssBaseline';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import Box from '@mui/material/Box';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
-import Divider from '@mui/material/Divider';
 import Typography from '@mui/material/Typography';
 import Chip from '@mui/material/Chip';
 import UndoIcon from '@mui/icons-material/Undo';
@@ -38,6 +37,14 @@ const theme = createTheme({
   },
   shape: { borderRadius: 10 },
 });
+
+const REASON_LABEL = {
+  checkmate: '체크메이트',
+  stalemate: '스테일메이트',
+  fiftyMove: '50수 규칙',
+  repetition: '3회 반복',
+  material: '기물 부족',
+};
 
 const INITIAL_COUNT = { p: 8, n: 2, b: 2, r: 2, q: 1, k: 1 };
 const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
@@ -81,15 +88,14 @@ export default function App() {
     [state, selected],
   );
 
-  useEffect(() => {
-    if (status.over) setOverOpen(true);
-  }, [status.over, state]);
-
   const commit = (move) => {
+    const next = applyMove(state, move);
     setSanList((prev) => [...prev, toSan(state, move)]);
-    setHistory((prev) => [...prev, applyMove(state, move)]);
+    setHistory((prev) => [...prev, next]);
     setSelected(null);
     setPending(null);
+    // 수를 둔 그 자리에서 종료를 판정해 다이얼로그를 연다 (effect 로 미루지 않는다)
+    if (getStatus(next).over) setOverOpen(true);
   };
 
   const handleSquareClick = (r, c) => {
@@ -135,6 +141,8 @@ export default function App() {
 
   const turnLabel = state.turn === 'w' ? '백(White)' : '흑(Black)';
   const whiteScore = score(captured.b) - score(captured.w);
+  const winnerLabel =
+    status.winner === 'w' ? '백(White)' : status.winner === 'b' ? '흑(Black)' : null;
 
   return (
     <ThemeProvider theme={theme}>
@@ -164,6 +172,42 @@ export default function App() {
             alignItems={{ xs: 'center', md: 'flex-start' }}
           >
             <Stack spacing={1} sx={{ width: '100%', maxWidth: 640 }}>
+              {/* 상태바: 보드 바로 위에 두어 모바일에서도 항상 보이게 한다 */}
+              <Paper
+                elevation={0}
+                sx={{
+                  px: 2,
+                  py: 1.25,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 1,
+                  border: '1px solid',
+                  borderColor: status.over ? '#B00010' : 'rgba(255,255,255,0.08)',
+                  bgcolor: status.over ? 'rgba(176,0,16,0.18)' : undefined,
+                }}
+              >
+                {!status.over && (
+                  <Box
+                    sx={{
+                      width: 20,
+                      height: 20,
+                      borderRadius: '50%',
+                      flexShrink: 0,
+                      bgcolor: state.turn === 'w' ? '#FFFFFF' : '#25231F',
+                      border: '2px solid #8FBC5A',
+                    }}
+                  />
+                )}
+                <Typography sx={{ fontWeight: 800 }}>
+                  {status.over
+                    ? `${REASON_LABEL[status.reason]} · ${winnerLabel ? `${winnerLabel} 승리!` : '무승부'}`
+                    : `${turnLabel} 차례`}
+                </Typography>
+                {status.check && !status.over && (
+                  <Chip label="체크!" color="error" size="small" sx={{ fontWeight: 700 }} />
+                )}
+              </Paper>
+
               <Stack direction="row" justifyContent="space-between" alignItems="center">
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700 }}>
                   {flipped ? '백(White)' : '흑(Black)'}
@@ -174,14 +218,68 @@ export default function App() {
                 />
               </Stack>
 
-              <ChessBoard
-                state={state}
-                status={status}
-                selected={selected}
-                targets={targets}
-                flipped={flipped}
-                onSquareClick={handleSquareClick}
-              />
+              <Box sx={{ position: 'relative', width: '100%' }}>
+                <ChessBoard
+                  state={state}
+                  status={status}
+                  selected={selected}
+                  targets={targets}
+                  flipped={flipped}
+                  onSquareClick={handleSquareClick}
+                />
+
+                {/* 다이얼로그를 닫아도 남는 결과 카드 — 종료 사실을 놓칠 수 없게 한다 */}
+                {status.over && (
+                  <Box
+                    sx={{
+                      position: 'absolute',
+                      inset: 0,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      p: 2,
+                      pointerEvents: 'none',
+                    }}
+                  >
+                    <Paper
+                      elevation={8}
+                      sx={{
+                        pointerEvents: 'auto',
+                        px: 3,
+                        py: 2.5,
+                        maxWidth: '92%',
+                        textAlign: 'center',
+                        bgcolor: 'rgba(18,17,14,0.96)',
+                        border: '2px solid #B00010',
+                      }}
+                    >
+                      <Typography variant="h5" sx={{ fontWeight: 900 }}>
+                        {REASON_LABEL[status.reason]}
+                      </Typography>
+                      <Typography sx={{ fontWeight: 700, color: 'primary.main', mt: 0.5, mb: 2 }}>
+                        {winnerLabel ? `${winnerLabel} 승리!` : '무승부'}
+                      </Typography>
+                      <Stack spacing={1}>
+                        <Button
+                          variant="contained"
+                          startIcon={<RestartAltIcon />}
+                          onClick={handleRestart}
+                        >
+                          다시 플레이
+                        </Button>
+                        <Button
+                          size="small"
+                          color="inherit"
+                          startIcon={<UndoIcon />}
+                          onClick={handleUndo}
+                        >
+                          한 수 무르기
+                        </Button>
+                      </Stack>
+                    </Paper>
+                  </Box>
+                )}
+              </Box>
 
               <Stack direction="row" justifyContent="space-between" alignItems="center">
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700 }}>
@@ -203,29 +301,6 @@ export default function App() {
               }}
             >
               <Stack spacing={2}>
-                <Stack direction="row" alignItems="center" spacing={1}>
-                  <Box
-                    sx={{
-                      width: 22,
-                      height: 22,
-                      borderRadius: '50%',
-                      bgcolor: state.turn === 'w' ? '#FFFFFF' : '#25231F',
-                      border: '2px solid #8FBC5A',
-                    }}
-                  />
-                  <Typography sx={{ fontWeight: 700 }}>
-                    {status.over ? '게임 종료' : `${turnLabel} 차례`}
-                  </Typography>
-                  {status.check && !status.over && (
-                    <Chip label="체크!" color="error" size="small" sx={{ fontWeight: 700 }} />
-                  )}
-                  {status.over && status.reason === 'checkmate' && (
-                    <Chip label="체크메이트" color="error" size="small" sx={{ fontWeight: 700 }} />
-                  )}
-                </Stack>
-
-                <Divider />
-
                 <Box>
                   <Typography variant="overline" sx={{ color: 'text.secondary' }}>
                     기보

@@ -17,6 +17,7 @@ export default function ChessBoard({
   const cols = flipped ? [...Array(8).keys()].reverse() : [...Array(8).keys()];
 
   const last = state.lastMove;
+  const mated = status.over && status.reason === 'checkmate';
   const checkedKing = status.check ? findKing(state.board, state.turn) : null;
   const targetMap = new Map(targets.map((m) => [`${m.to[0]},${m.to[1]}`, m]));
 
@@ -69,13 +70,29 @@ export default function ChessBoard({
               {isSelected && (
                 <Box sx={{ position: 'absolute', inset: 0, bgcolor: 'rgba(255, 235, 59, 0.55)' }} />
               )}
-              {isChecked && (
+              {/* 체크는 붉은 번짐, 체크메이트는 진한 적색 + 링으로 확실히 구분 */}
+              {isChecked && !mated && (
                 <Box
                   sx={{
                     position: 'absolute',
                     inset: 0,
                     background:
                       'radial-gradient(circle, rgba(255,60,40,0.95) 0%, rgba(255,60,40,0.55) 45%, rgba(255,60,40,0) 72%)',
+                  }}
+                />
+              )}
+              {isChecked && mated && (
+                <Box
+                  sx={{
+                    position: 'absolute',
+                    inset: 0,
+                    bgcolor: 'rgba(176, 0, 16, 0.92)',
+                    boxShadow: 'inset 0 0 0 4px #FFD400',
+                    animation: 'mateFlash 1.1s ease-in-out infinite',
+                    '@keyframes mateFlash': {
+                      '0%, 100%': { opacity: 1 },
+                      '50%': { opacity: 0.62 },
+                    },
                   }}
                 />
               )}
