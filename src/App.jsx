@@ -151,7 +151,7 @@ export default function App() {
         <Stack spacing={3} sx={{ width: '100%', maxWidth: 1080 }}>
           <Box>
             <Typography variant="h4" sx={{ fontWeight: 800, letterSpacing: -0.5 }}>
-              체스 연습장
+              리안 체스
             </Typography>
             <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
               2인용 로컬 대국 · 캐슬링 · 앙파상 · 프로모션 · 무승부 규칙 모두 지원
